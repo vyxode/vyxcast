@@ -2,13 +2,17 @@
 import { GIFEncoder, quantize, applyPalette } from './vendor/gifenc.js';
 
 export const SIZES = { banner: [600, 200], wide: [640, 360], square: [400, 400] };
-export const FONTS = ['Bungee', 'Orbitron', 'Bebas Neue', 'Press Start 2P', 'Pacifico', 'Sora'];
+export const FONTS = ['Bungee', 'Unbounded', 'Monoton', 'Orbitron', 'Bebas Neue', 'Press Start 2P', 'Pacifico', 'Manrope'];
 export const FRAMES = 48, FPS = 24; // 2 s por vuelta
 const TAU = Math.PI * 2;
 // aleatorio determinista: el mismo fotograma siempre sale igual (vista previa = GIF)
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const font = (o, px) => `${px}px "${o.font}", sans-serif`;
-const scratch = new Map();
+const scratch = new Map(), IMG = new Map();
+export const loadImg = src => {
+  if (!IMG.has(src)) IMG.set(src, Object.assign(new Image(), { src }));
+  return IMG.get(src);
+};
 const off = (W, H) => {
   const k = W + 'x' + H;
   if (!scratch.has(k)) scratch.set(k, Object.assign(document.createElement('canvas'), { width: W, height: H }));
@@ -115,8 +119,33 @@ const FX = {
     });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   },
+  matrix(ctx, t, o, W, H, s, px, cy) {
+    const fs = 12;
+    ctx.save(); ctx.font = `${fs}px monospace`;
+    for (let i = 0; i < Math.ceil(W / fs); i++) {
+      const sp = 1 + Math.floor(rnd(i) * 2), head = ((rnd(i + 9) + t * sp) % 1) * H * 1.6; // velocidad entera = bucle perfecto
+      for (let k = 0; k < 12; k++) {
+        const y = head - k * fs; if (y < 0 || y > H) continue;
+        ctx.globalAlpha = (1 - k / 12) * 0.8; ctx.fillStyle = k ? o.c1 : '#fff';
+        ctx.fillText(String.fromCharCode(0x30A0 + Math.floor(rnd(i * 31 + k + Math.floor(t * 12)) * 96)), i * fs + fs / 2, y);
+      }
+    }
+    ctx.restore();
+    ctx.shadowColor = o.c1; ctx.shadowBlur = px * 0.4; ctx.fillStyle = o.c2; ctx.fillText(s, W / 2, cy);
+  },
+  aurora(ctx, t, o, W, H, s, px, cy) {
+    ctx.globalCompositeOperation = 'lighter';
+    [o.c1, '#7c5cff', '#22d3ee'].forEach((c, i) => {
+      const a = TAU * (t + i / 3), x = W / 2 + Math.cos(a) * W * 0.3, y = H / 2 + Math.sin(a * 2) * H * 0.2;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.45);
+      g.addColorStop(0, c + '99'); g.addColorStop(1, c + '00');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = px * 0.2; ctx.fillStyle = o.c2; ctx.fillText(s, W / 2, cy);
+  },
 };
-export const PRESETS = { neon: 'Neón', glitch: 'Glitch', wave: 'Ola arcoíris', type: 'Máquina de escribir', shine: 'Brillo metálico', sparks: 'Chispas', warp: 'Hiperespacio', pop: 'Rebote' };
+export const PRESETS = { neon: 'Neón', glitch: 'Glitch', wave: 'Ola arcoíris', type: 'Máquina de escribir', shine: 'Brillo metálico', sparks: 'Chispas', warp: 'Hiperespacio', pop: 'Rebote', matrix: 'Matrix', aurora: 'Aurora' };
 
 // Ajusta el tamaño de letra para que el texto quepa a lo ancho.
 function fit(ctx, s, o, W, max) {
@@ -132,6 +161,13 @@ export function draw(ctx, t, o) {
   const g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, o.bg1); g.addColorStop(1, o.bg2);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const im = o.bgImg && loadImg(o.bgImg);
+  if (im?.complete && im.naturalWidth) { // imagen propia con zoom lento y el degradado encima para que el texto se lea
+    const k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * (1.04 + 0.04 * Math.sin(TAU * t));
+    const w = im.naturalWidth * k, h = im.naturalHeight * k;
+    ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.globalAlpha = 0.55; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
   const px = fit(ctx, s, o, W, H * (o.sub ? 0.36 : 0.46)), cy = H * (o.sub ? 0.44 : 0.5);
   ctx.font = font(o, px);
   (FX[o.preset] || FX.neon)(ctx, t, o, W, H, s, px, cy);
@@ -147,6 +183,7 @@ export async function toGif(o) {
   const [W, H] = SIZES[o.size] || SIZES.banner;
   const ctx = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
   await document.fonts.load(font(o, 40)).catch(() => {});
+  if (o.bgImg) await loadImg(o.bgImg).decode().catch(() => {});
   const gif = GIFEncoder();
   for (let i = 0; i < FRAMES; i++) {
     draw(ctx, i / FRAMES, o);

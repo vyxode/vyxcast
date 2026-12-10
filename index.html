@@ -3,65 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>vyxcast · mensajes animados para Discord</title>
-<meta name="description" content="Diseña mensajes de Discord con banners animados, GIFs y embeds, y envíalos a tu servidor.">
+<title>vyxcast · estudio de mensajes para Discord</title>
+<meta name="description" content="Diseña mensajes de Discord con banners animados, GIFs, embeds y botones, y envíalos a tu servidor.">
+<meta name="theme-color" content="#07060b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fd2'/%3E%3Cstop offset='.5' stop-color='%23a78bfa'/%3E%3Cstop offset='1' stop-color='%235eead4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%2307060b'/%3E%3Cpath d='M16 18l16 30 16-30' fill='none' stroke='url(%23g)' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bungee&family=Orbitron:wght@800&family=Pacifico&family=Press+Start+2P&family=Sora:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bungee&family=Manrope:wght@400;500;700;800&family=Monoton&family=Orbitron:wght@800&family=Pacifico&family=Press+Start+2P&family=Unbounded:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
 <header class="top">
-  <h1>vyx<b>cast</b></h1><span class="tag">Mensajes animados para tu servidor de Discord</span>
-  <nav><button id="share" class="ghost">🔗 Copiar enlace</button><button id="reset" class="ghost">Nuevo</button></nav>
+  <a class="brand" href="./"><span class="mark">V</span>vyx<b>cast</b><em>studio</em></a>
+  <nav>
+    <button id="saveDraft" class="ghost">Guardar diseño</button>
+    <button id="share" class="ghost">Compartir</button>
+    <button id="reset" class="ghost">Nuevo</button>
+  </nav>
 </header>
-<main>
-  <section class="editor">
-    <div class="card">
-      <h2>Destino</h2>
-      <select id="hookSel" aria-label="Webhook"></select>
-      <div class="row"><input id="hookName" placeholder="Nombre (p. ej. #anuncios)"><input id="hookUrl" type="password" placeholder="URL del webhook" autocomplete="off"></div>
-      <div class="row"><button id="hookAdd">Guardar webhook</button><button id="hookDel" class="ghost">Borrar</button></div>
-      <p class="hint">En Discord: Editar canal → Integraciones → Webhooks → Nuevo webhook → Copiar URL. Se guarda solo en este navegador.</p>
-      <div class="row"><input data-k="username" placeholder="Nombre del bot"><input data-k="avatar_url" placeholder="URL del avatar"></div>
+
+<main class="app">
+  <nav class="rail" aria-label="Secciones">
+    <button data-tab="dest" class="on"><span>01</span>Destino</button>
+    <button data-tab="msg"><span>02</span>Mensaje</button>
+    <button data-tab="banner"><span>03</span>Banner animado</button>
+    <button data-tab="embeds"><span>04</span>Embeds</button>
+    <button data-tab="buttons"><span>05</span>Botones</button>
+    <button data-tab="lib"><span>06</span>Biblioteca</button>
+    <button data-tab="opts"><span>07</span>Opciones</button>
+  </nav>
+
+  <section class="panels">
+    <div class="panel glow" data-panel="dest">
+      <header><small>01</small><h2>Destino</h2><p>A qué canales puede publicar vyxcast y con qué identidad.</p></header>
+      <div id="hookList" class="list"></div>
+      <div class="row"><input id="hookName" placeholder="Nombre (opcional)"><input id="hookUrl" type="password" placeholder="URL del webhook" autocomplete="off"><button id="hookAdd">Conectar</button></div>
+      <p class="hint">En Discord: Editar canal → Integraciones → Webhooks → Nuevo webhook → Copiar URL. Se guarda solo en este navegador; no la compartas.</p>
+      <div class="sep"></div>
+      <label class="lbl">Identidad del bot</label>
+      <div class="row"><input data-k="username" placeholder="Nombre" maxlength="80"><input data-k="avatar_url" placeholder="URL del avatar"></div>
     </div>
 
-    <div class="card">
-      <h2>Mensaje</h2>
-      <textarea data-k="content" rows="4" placeholder="Texto con **negrita**, *cursiva*, ||spoiler||, # títulos, @everyone…"></textarea>
+    <div class="panel glow" data-panel="msg" hidden>
+      <header><small>02</small><h2>Mensaje</h2><p>El texto principal. Admite el markdown de Discord.</p></header>
+      <div class="fmt" role="toolbar" aria-label="Formato">
+        <button data-wrap="**" title="Negrita"><b>B</b></button><button data-wrap="*" title="Cursiva"><i>I</i></button>
+        <button data-wrap="__" title="Subrayado"><u>U</u></button><button data-wrap="~~" title="Tachado"><s>S</s></button>
+        <button data-wrap="||" title="Spoiler">▮</button><button data-wrap="`" title="Código">&lt;/&gt;</button>
+        <button data-line="# " title="Título">H1</button><button data-line="## " title="Subtítulo">H2</button>
+        <button data-line="> " title="Cita">❝</button><button data-line="-# " title="Texto pequeño">xs</button>
+      </div>
+      <textarea id="content" data-k="content" rows="7" maxlength="2000" placeholder="Escribe algo memorable… **negrita**, ||spoiler||, @everyone"></textarea>
     </div>
 
-    <div class="card">
-      <h2>Banner animado <label class="sw"><input type="checkbox" data-k="banner.on"> activar</label></h2>
+    <div class="panel glow" data-panel="banner" hidden>
+      <header><small>03</small><h2>Banner animado <label class="sw"><input type="checkbox" data-k="banner.on"><span></span></label></h2><p>Se convierte en un GIF en tu navegador y viaja adjunto al mensaje.</p></header>
       <div class="row"><input data-k="banner.text" placeholder="Texto principal" maxlength="40"><input data-k="banner.sub" placeholder="Subtítulo" maxlength="60"></div>
+      <label class="lbl">Efecto</label>
       <div id="presets" class="presets"></div>
       <div class="row">
-        <select data-k="banner.font" aria-label="Fuente"></select>
-        <select data-k="banner.size" aria-label="Formato"><option value="banner">Banner 3:1</option><option value="wide">Panorámico 16:9</option><option value="square">Cuadrado</option></select>
+        <label class="lbl col">Fuente<select data-k="banner.font"></select></label>
+        <label class="lbl col">Formato<select data-k="banner.size"><option value="banner">Banner 3:1</option><option value="wide">Panorámico 16:9</option><option value="square">Cuadrado</option></select></label>
       </div>
-      <div class="row colors">
+      <div class="swatches">
         <label>Acento<input type="color" data-k="banner.c1"></label><label>Texto<input type="color" data-k="banner.c2"></label>
         <label>Fondo 1<input type="color" data-k="banner.bg1"></label><label>Fondo 2<input type="color" data-k="banner.bg2"></label>
       </div>
-      <button id="gifDl" class="ghost">⬇ Descargar GIF</button>
+      <div class="row">
+        <label class="filebtn">Imagen de fondo<input id="bgFile" type="file" accept="image/*" hidden></label>
+        <button id="bgClear" class="ghost" hidden>Quitar imagen</button>
+        <button id="gifDl" class="ghost">Descargar GIF</button>
+      </div>
     </div>
 
-    <div class="card">
-      <h2>Embeds <button id="embedAdd" class="mini">+ Añadir</button></h2>
+    <div class="panel glow" data-panel="embeds" hidden>
+      <header><small>04</small><h2>Embeds <button id="embedAdd" class="mini">+ Añadir</button></h2><p>Tarjetas con color, campos e imágenes. Hasta 10 por mensaje.</p></header>
       <div id="embeds"></div>
     </div>
 
-    <div class="card">
-      <h2>Ajustes</h2>
-      <input data-k="giphyKey" type="password" placeholder="API key de GIPHY (para buscar GIFs)" autocomplete="off">
+    <div class="panel glow" data-panel="buttons" hidden>
+      <header><small>05</small><h2>Botones <button id="btnAdd" class="mini">+ Añadir</button></h2><p>Botones que abren un enlace. Hasta 5.</p></header>
+      <div id="buttons" class="list"></div>
+    </div>
+
+    <div class="panel glow" data-panel="lib" hidden>
+      <header><small>06</small><h2>Biblioteca</h2><p>Empieza desde una plantilla, recupera tus diseños o edita lo que ya enviaste.</p></header>
+      <label class="lbl">Plantillas</label>
+      <div id="templates" class="tpls"></div>
+      <label class="lbl">Mis diseños</label>
+      <div id="drafts" class="list"></div>
+      <label class="lbl">Enviados</label>
+      <div id="history" class="list"></div>
+    </div>
+
+    <div class="panel glow" data-panel="opts" hidden>
+      <header><small>07</small><h2>Opciones</h2><p>Detalles de entrega.</p></header>
+      <label class="toggle"><input type="checkbox" data-k="silent"><span></span>Envío silencioso <em>sin notificación ni sonido</em></label>
+      <label class="toggle"><input type="checkbox" data-k="mentions"><span></span>Permitir menciones <em>@everyone, @here, roles y usuarios avisan de verdad</em></label>
+      <div class="sep"></div>
+      <label class="lbl">Hilos y foros</label>
+      <div class="row"><input data-k="thread_id" placeholder="ID del hilo (publicar dentro)" inputmode="numeric"><input data-k="thread_name" placeholder="Título del post (canales foro)" maxlength="100"></div>
+      <div class="sep"></div>
+      <label class="lbl">Programar envío</label>
+      <div class="row"><input id="schedAt" type="datetime-local"><button id="schedBtn">Programar</button></div>
+      <p id="schedInfo" class="hint">La pestaña debe seguir abierta hasta la hora indicada.</p>
+      <div class="sep"></div>
+      <label class="lbl">GIPHY</label>
+      <input data-k="giphyKey" type="password" placeholder="API key (para buscar GIFs)" autocomplete="off">
       <p class="hint">Gratis en developers.giphy.com → Create an App → API. Se guarda solo en este navegador.</p>
     </div>
   </section>
 
-  <section class="side">
+  <aside class="stage">
+    <div class="stagebar">
+      <span class="lbl">Vista previa</span>
+      <div class="seg" role="group" aria-label="Dispositivo"><button data-pv="desk" class="on">Escritorio</button><button data-pv="mob">Móvil</button></div>
+    </div>
     <div id="preview" class="preview"></div>
-    <div class="sendbar"><span id="status" role="status"></span><button id="send" class="primary">Enviar 🚀</button></div>
-  </section>
+    <div id="editBar" class="editbar" hidden>Editando un mensaje ya enviado <button id="editCancel" class="mini ghost">Cancelar</button></div>
+    <div class="dock">
+      <select id="hookSel" aria-label="Canal de destino"></select>
+      <span id="count" class="count"></span>
+      <button id="send" class="send"><span>Enviar</span></button>
+    </div>
+    <p class="hint center">Ctrl + Enter para enviar</p>
+  </aside>
 </main>
 
 <dialog id="gifDlg">
@@ -69,5 +137,6 @@
   <div id="gifGrid" class="gifgrid"></div>
   <p class="hint">Powered by GIPHY</p>
 </dialog>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 </body>
 </html>
